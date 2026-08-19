@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sumip — Panel</title>
+<style>
+  :root {
+    --bg: #0f1220; --panel: #191d2e; --panel2: #212639; --line: #2c3350;
+    --txt: #e7e9f3; --muted: #98a0bd; --accent: #6c8cff; --accent2: #38d39f;
+    --danger: #ff6b6b; --chip: #2a3050;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background: var(--bg); color: var(--txt); }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line);
+           display: flex; align-items: baseline; gap: 12px; position: sticky; top: 0;
+           background: var(--bg); z-index: 5; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .5px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .card h2 { margin: 0 0 16px; font-size: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 5px; }
+  input, select { width: 100%; padding: 9px 11px; background: var(--panel2); color: var(--txt);
+                  border: 1px solid var(--line); border-radius: 9px; font-size: 14px; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 760px) { .g4, .g2 { grid-template-columns: 1fr 1fr; } }
+  .items { display: grid; gap: 8px; margin-top: 6px; }
+  .item-row { display: grid; grid-template-columns: 3fr 1fr 1.4fr 1.4fr auto; gap: 8px; align-items: end; }
+  @media (max-width: 760px) { .item-row { grid-template-columns: 1fr 1fr; } }
+  button { cursor: pointer; border: none; border-radius: 9px; font-size: 14px; font-weight: 600;
+           padding: 10px 16px; }
+  .btn { background: var(--accent); color: white; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn-ghost { background: var(--chip); color: var(--txt); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--line); }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+         background: var(--chip); }
+  .tag.A { background: #29406b; color: #b9d0ff; }
+  .tag.B { background: #2f4a37; color: #a8f0c6; }
+  .tag.C { background: #4a3f2a; color: #f0dca8; }
+  .estado { color: var(--accent2); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  #toast { position: fixed; bottom: 22px; right: 22px; display: grid; gap: 10px; z-index: 20; }
+  .toast { padding: 12px 16px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line);
+           font-size: 13px; max-width: 340px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .toast.ok { border-left: 3px solid var(--accent2); }
+  .toast.err { border-left: 3px solid var(--danger); }
+  dialog { background: var(--panel); color: var(--txt); border: 1px solid var(--line);
+           border-radius: 14px; padding: 20px; max-width: 520px; width: 92%; }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .asiento-line { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 7px 0;
+                  border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+  .asiento-line b { font-weight: 600; }
+  .links a { color: var(--accent); text-decoration: none; margin-right: 14px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sumip</h1>
+  <span class="sub">Panel de contabilidad y facturación electrónica · AFIP/ARCA</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Registrar venta</h2>
+    <div class="grid g4">
+      <div><label>Fecha de emisión</label><input type="date" id="fecha"></div>
+      <div><label>Punto de venta</label><input type="number" id="pv" value="3" min="1"></div>
+      <div class="g2" style="grid-column: span 2; display:grid;">
+        <div><label>Razón social del cliente</label><input id="cliRazon" placeholder="ACME S.A."></div>
+        <div><label>CUIT / DNI</label><input id="cliCuit" placeholder="30712345678"></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:12px;">
+      <div>
+        <label>Condición frente al IVA</label>
+        <select id="cliCond">
+          <option value="RESPONSABLE_INSCRIPTO">Responsable Inscripto (→ Factura A)</option>
+          <option value="CONSUMIDOR_FINAL">Consumidor Final (→ Factura B)</option>
+          <option value="MONOTRIBUTO">Monotributo (→ Factura B)</option>
+          <option value="EXENTO">Exento (→ Factura B)</option>
+        </select>
+      </div>
+      <div><label>Domicilio</label><input id="cliDom" placeholder="Av. Siempreviva 742"></div>
+    </div>
+
+    <div style="margin-top:18px;">
+      <div class="toolbar" style="margin-bottom:8px;">
+        <label style="margin:0;">Ítems</label>
+        <button class="btn-ghost btn-sm" id="addItem">+ Agregar ítem</button>
+      </div>
+      <div class="items" id="items"></div>
+    </div>
+
+    <div style="margin-top:18px; display:flex; gap:12px; align-items:center;">
+      <button class="btn" id="crear">Registrar venta y facturar</button>
+      <span class="muted" id="crearHint">La venta se factura automáticamente vía RabbitMQ.</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0;">Facturas emitidas</h2>
+      <button class="btn-ghost btn-sm" id="refresh">↻ Actualizar</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Comprobante</th><th>N°</th><th>Cliente</th>
+            <th class="num">Neto</th><th class="num">IVA</th><th class="num">Total</th>
+            <th>CAE</th><th>Estado</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="facturas"><tr><td colspan="9" class="muted">Sin datos. Registrá una venta o actualizá.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<dialog id="asientoDlg">
+  <h2 id="asientoTitle" style="margin-top:0;">Asiento contable</h2>
+  <div id="asientoBody"></div>
+  <div style="margin-top:16px; text-align:right;">
+    <button class="btn-ghost btn-sm" onclick="document.getElementById('asientoDlg').close()">Cerrar</button>
+  </div>
+</dialog>
+
+<script>
+const API = "/api";
+const money = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = v => money.format(Number(v ?? 0));
+
+function toast(msg, kind = "ok") {
+  const box = document.getElementById("toast");
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+function itemRow() {
+  const div = document.createElement("div");
+  div.className = "item-row";
+  div.innerHTML = `
+    <div><label>Descripción</label><input class="it-desc" placeholder="Producto o servicio"></div>
+    <div><label>Cantidad</label><input class="it-cant" type="number" value="1" min="0.0001" step="1"></div>
+    <div><label>Precio neto</label><input class="it-precio" type="number" value="0" min="0" step="0.01"></div>
+    <div><label>Alícuota IVA</label>
+      <select class="it-iva">
+        <option value="IVA_21">21%</option>
+        <option value="IVA_105">10,5%</option>
+        <option value="IVA_27">27%</option>
+        <option value="IVA_0">0%</option>
+      </select>
+    </div>
+    <div><button class="btn-danger btn-sm" title="Quitar">✕</button></div>`;
+  div.querySelector(".btn-danger").onclick = () => div.remove();
+  return div;
+}
+
+function collectPayload() {
+  const items = [...document.querySelectorAll(".item-row")].map(r => ({
+    descripcion: r.querySelector(".it-desc").value.trim(),
+    cantidad: Number(r.querySelector(".it-cant").value),
+    precioUnitarioNeto: Number(r.querySelector(".it-precio").value),
+    alicuotaIva: r.querySelector(".it-iva").value
+  })).filter(i => i.descripcion);
+
+  return {
+    fechaEmision: document.getElementById("fecha").value,
+    puntoDeVenta: Number(document.getElementById("pv").value),
+    cliente: {
+      razonSocial: document.getElementById("cliRazon").value.trim(),
+      cuit: document.getElementById("cliCuit").value.trim(),
+      condicionIva: document.getElementById("cliCond").value,
+      domicilio: document.getElementById("cliDom").value.trim()
+    },
+    items
+  };
+}
+
+async function crearVenta() {
+  const p = collectPayload();
+  if (!p.cliente.razonSocial || !p.cliente.cuit) { toast("Completá razón social y CUIT.", "err"); return; }
+  if (!p.items.length) { toast("Agregá al menos un ítem.", "err"); return; }
+  try {
+    const res = await fetch(API + "/pedidos", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p)
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const pedido = await res.json();
+    toast("Venta registrada (pedido #" + pedido.id + "). Facturando…");
+    setTimeout(cargarFacturas, 1200);
+  } catch (e) {
+    toast("Error al registrar la venta: " + e.message, "err");
+  }
+}
+
+async function cargarFacturas() {
+  const tbody = document.getElementById("facturas");
+  try {
+    const res = await fetch(API + "/facturas");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const list = await res.json();
+    if (!list.length) { tbody.innerHTML = '<tr><td colspan="9" class="muted">Todavía no hay facturas.</td></tr>'; return; }
+    tbody.innerHTML = list.map(f => `
+      <tr>
+        <td><span class="tag ${f.letra}">${f.letra}</span> ${f.tipoComprobante.replace('_',' ')}</td>
+        <td>${f.numeroFormateado}</td>
+        <td>${f.cliente.razonSocial}<br><span class="muted">${f.cliente.cuit}</span></td>
+        <td class="num">${fmt(f.importeNeto)}</td>
+        <td class="num">${fmt(f.importeIva)}</td>
+        <td class="num">${fmt(f.importeTotal)}</td>
+        <td>${f.cae ?? '-'}</td>
+        <td class="estado">${f.estado ?? '-'}</td>
+        <td class="links">
+          <a href="${API}/facturas/${f.id}/pdf" target="_blank">PDF</a>
+          <a href="${API}/facturas/${f.id}/xml" target="_blank">XML</a>
+          <a href="#" onclick="verAsiento(${f.id});return false;">Asiento</a>
+        </td>
+      </tr>`).join("");
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="9" class="muted">No se pudieron cargar las facturas (¿servicios levantados?).</td></tr>';
+  }
+}
+
+async function verAsiento(facturaId) {
+  try {
+    const res = await fetch(API + "/asientos/factura/" + facturaId);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const a = await res.json();
+    document.getElementById("asientoTitle").textContent = "Asiento — " + a.descripcion;
+    const lines = a.renglones.map(r => `
+      <div class="asiento-line">
+        <span><b>${r.cuentaCodigo}</b> ${r.cuentaNombre}</span>
+        <span>${Number(r.debe) > 0 ? "$ " + fmt(r.debe) : ""}</span>
+        <span>${Number(r.haber) > 0 ? "$ " + fmt(r.haber) : ""}</span>
+      </div>`).join("");
+    document.getElementById("asientoBody").innerHTML = lines +
+      `<div class="asiento-line" style="border-bottom:none;margin-top:6px;">
+         <span class="muted">Totales · ${a.balanceado ? "balanceado ✓" : "DESBALANCEADO"}</span>
+         <span><b>$ ${fmt(a.totalDebe)}</b></span><span><b>$ ${fmt(a.totalHaber)}</b></span>
+       </div>`;
+    document.getElementById("asientoDlg").showModal();
+  } catch (e) {
+    toast("No se pudo cargar el asiento: " + e.message, "err");
+  }
+}
+
+document.getElementById("addItem").onclick = () => document.getElementById("items").appendChild(itemRow());
+document.getElementById("crear").onclick = crearVenta;
+document.getElementById("refresh").onclick = cargarFacturas;
+
+document.getElementById("fecha").valueAsDate = new Date();
+document.getElementById("items").appendChild(itemRow());
+cargarFacturas();
+</script>
+</body>
+</html>

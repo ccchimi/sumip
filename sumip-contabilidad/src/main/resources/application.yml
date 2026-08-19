@@ -1,0 +1,63 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: sumip-contabilidad
+  config:
+    import: "optional:configserver:${CONFIG_URI:http://localhost:8888}"
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/sumip_contabilidad}
+    username: ${DB_USER:sumip}
+    password: ${DB_PASSWORD:sumip}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        acknowledge-mode: auto
+
+sumip:
+  emisor:
+    razon-social: "Sumip Demo S.A."
+    cuit: "30711111118"
+    condicion-iva: RESPONSABLE_INSCRIPTO
+    domicilio: "Av. Siempreviva 742, CABA"
+    ingresos-brutos: "901-123456-7"
+    inicio-actividades: "01/01/2020"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:h2:mem:contabilidad;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

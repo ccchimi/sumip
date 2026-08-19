@@ -1,0 +1,123 @@
+services:
+
+  sumip-postgres:
+    image: postgres:16-alpine
+    container_name: sumip-postgres
+    environment:
+      POSTGRES_USER: sumip
+      POSTGRES_PASSWORD: sumip
+      POSTGRES_DB: sumip
+    ports:
+      - "5433:5432"
+    volumes:
+      - sumip-pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sumip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  sumip-rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: sumip-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  sumip-discovery:
+    build:
+      context: .
+      args:
+        MODULE: sumip-discovery
+    container_name: sumip-discovery
+    ports:
+      - "8761:8761"
+
+  sumip-config:
+    build:
+      context: .
+      args:
+        MODULE: sumip-config
+    container_name: sumip-config
+    environment:
+      EUREKA_URI: http://sumip-discovery:8761/eureka/
+    ports:
+      - "8888:8888"
+    depends_on:
+      sumip-discovery:
+        condition: service_started
+
+  sumip-gateway:
+    build:
+      context: .
+      args:
+        MODULE: sumip-gateway
+    container_name: sumip-gateway
+    environment:
+      EUREKA_URI: http://sumip-discovery:8761/eureka/
+      CONFIG_URI: http://sumip-config:8888
+    ports:
+      - "8080:8080"
+    depends_on:
+      sumip-discovery:
+        condition: service_started
+      sumip-config:
+        condition: service_started
+
+  sumip-pedidos:
+    build:
+      context: .
+      args:
+        MODULE: sumip-pedidos
+    container_name: sumip-pedidos
+    environment:
+      DB_URL: jdbc:postgresql://sumip-postgres:5432/sumip_pedidos
+      DB_USER: sumip
+      DB_PASSWORD: sumip
+      RABBIT_HOST: sumip-rabbitmq
+      EUREKA_URI: http://sumip-discovery:8761/eureka/
+      CONFIG_URI: http://sumip-config:8888
+    ports:
+      - "8081:8081"
+    depends_on:
+      sumip-postgres:
+        condition: service_healthy
+      sumip-rabbitmq:
+        condition: service_healthy
+      sumip-discovery:
+        condition: service_started
+
+  sumip-contabilidad:
+    build:
+      context: .
+      args:
+        MODULE: sumip-contabilidad
+    container_name: sumip-contabilidad
+    environment:
+      DB_URL: jdbc:postgresql://sumip-postgres:5432/sumip_contabilidad
+      DB_USER: sumip
+      DB_PASSWORD: sumip
+      RABBIT_HOST: sumip-rabbitmq
+      EUREKA_URI: http://sumip-discovery:8761/eureka/
+      CONFIG_URI: http://sumip-config:8888
+    ports:
+      - "8082:8082"
+    depends_on:
+      sumip-postgres:
+        condition: service_healthy
+      sumip-rabbitmq:
+        condition: service_healthy
+      sumip-discovery:
+        condition: service_started
+
+volumes:
+  sumip-pgdata:

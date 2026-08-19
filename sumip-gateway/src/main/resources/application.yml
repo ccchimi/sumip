@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: sumip-gateway
+  config:
+    import: "optional:configserver:${CONFIG_URI:http://localhost:8888}"
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: pedidos
+          uri: lb://SUMIP-PEDIDOS
+          predicates:
+            - Path=/api/pedidos/**
+          filters:
+            - StripPrefix=1
+        - id: contabilidad
+          uri: lb://SUMIP-CONTABILIDAD
+          predicates:
+            - Path=/api/facturas/**,/api/asientos/**
+          filters:
+            - StripPrefix=1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
