@@ -1,5 +1,7 @@
 # Sumip
 
+[![CI](https://github.com/ccchimi/sumip/actions/workflows/ci.yml/badge.svg)](https://github.com/ccchimi/sumip/actions/workflows/ci.yml)
+
 Sumip es una suite de **microservicios** que modela un problema real y nada trivial: la
 **facturación electrónica y la contabilidad** de una empresa argentina, siguiendo la lógica
 del circuito de AFIP/ARCA.
@@ -139,13 +141,37 @@ Esto es lo que más me interesaba resolver bien:
 
 ---
 
+## Tests
+
+```bash
+./mvnw test      # 35 tests unitarios, sin Docker (~segundos)
+./mvnw verify    # + 8 tests de integracion contra PostgreSQL y RabbitMQ reales (Testcontainers)
+```
+
+- **Unitarios**: la calculadora de IVA (alícuotas, redondeo por renglón, subtotales que cuadran
+  con el total), el selector A/B/C para cada combinación emisor/receptor, el asiento de partida
+  doble (incluido el rechazo de uno desbalanceado), el orden del circuito de facturación, el XML
+  para AFIP y la validación de la API de pedidos.
+- **Integración**: el circuito completo por RabbitMQ, un mensaje entregado dos veces, un mensaje
+  inválido que termina en la DLQ, 25 ventas simultáneas que reciben los números 1..25 sin huecos
+  ni repetidos, y cuatro réplicas facturando el mismo pedido a la vez.
+
+El CI de GitHub Actions corre la suite completa y construye la imagen de cada servicio en cada push.
+
+---
+
 ## Decisiones técnicas que me parecen las más interesantes
 
 - **Idempotencia**: si el mismo evento de venta llega dos veces (algo normal en mensajería),
-  no se emite una factura duplicada; se detecta por el pedido de origen. Los mensajes que
-  fallan de forma permanente terminan en una **dead-letter queue**.
+  no se emite una factura duplicada; se detecta por el pedido de origen. El chequeo en código
+  cubre las reentregas; una **restricción única sobre `pedido_id`** cubre el caso en que dos
+  réplicas procesan el mismo evento a la vez. Los mensajes que fallan de forma permanente
+  terminan en una **dead-letter queue**.
 - **Numeración segura ante concurrencia**: el correlativo se entrega con un **bloqueo
   pesimista** sobre el contador, para que dos ventas simultáneas nunca reciban el mismo número.
+  El contador se crea con `INSERT ... ON CONFLICT DO NOTHING` antes de bloquearlo: sin eso, la
+  primera ráfaga de ventas de un punto de venta nuevo no tiene fila que bloquear y las
+  transacciones chocan por clave duplicada (lo encontró el test de integración de concurrencia).
 - **El CAE detrás de una interfaz** ([`AutorizadorAfip`](sumip-contabilidad/src/main/java/com/sumip/contabilidad/afip/AutorizadorAfip.java)):
   hoy hay una implementación simulada, pero pasar a la integración real con WSFEv1 + WSAA es
   escribir otra implementación de esa interfaz, sin tocar el resto del sistema.
@@ -162,9 +188,10 @@ Esto es lo que más me interesaba resolver bien:
 Cosas que dejé afuera a propósito para acotar el alcance, pero que serían los próximos pasos:
 
 - Integración **real con AFIP** (WSFEv1 + autenticación WSAA con certificado).
-- **Tests** automatizados (la calculadora de IVA y el selector de comprobante son ideales para
-  tests unitarios; el circuito completo, para tests de integración).
-- **Seguridad** (autenticación/autorización en el gateway) y un pipeline de **CI/CD**.
+- **Seguridad** (autenticación/autorización en el gateway).
+- **Transactional outbox** en Pedidos: hoy el evento se publica dentro de la transacción, antes
+  del commit; si el commit fallara, Contabilidad recibiría una venta que no existe.
+- Migraciones con **Flyway** en lugar de `ddl-auto: update`.
 
 ---
 
