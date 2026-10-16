@@ -27,7 +27,9 @@ public class Factura {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    // Respaldo en la base de la idempotencia: aunque dos réplicas procesen el mismo
+    // evento a la vez, un pedido nunca queda con dos facturas.
+    @Column(nullable = false, unique = true)
     private String pedidoId;
 
     @Enumerated(EnumType.STRING)

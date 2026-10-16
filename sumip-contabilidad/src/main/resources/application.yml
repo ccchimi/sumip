@@ -55,7 +55,7 @@ spring:
     activate:
       on-profile: local
   datasource:
-    url: jdbc:h2:mem:contabilidad;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:contabilidad;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     username: sa
     password: ""
   jpa:

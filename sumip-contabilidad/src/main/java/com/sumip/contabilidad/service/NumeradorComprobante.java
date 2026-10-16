@@ -18,8 +18,8 @@ public class NumeradorComprobante {
     @Transactional(propagation = Propagation.MANDATORY)
     public long siguiente(int puntoDeVenta, TipoComprobante tipo) {
         String clave = String.format("%04d-%s", puntoDeVenta, tipo.getCodigoAfip());
-        ContadorComprobante contador = repository.findByClave(clave)
-                .orElseGet(() -> new ContadorComprobante(clave, 0L));
+        repository.crearSiNoExiste(clave);
+        ContadorComprobante contador = repository.findByClave(clave).orElseThrow();
         long numero = contador.siguiente();
         repository.save(contador);
         return numero;
